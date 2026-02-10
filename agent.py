@@ -1,66 +1,95 @@
+from collections import defaultdict
 from itertools import permutations
+import math
 from random import choice
 
 
 class Agent:
     def __init__(self):
         # Generamos todas las posibles combinaciones de 4 dígitos sin repetir
-        self.possibilities = ["".join(p) for p in permutations("0123456789", 4)]
+        self.candidates = ["".join(p) for p in permutations("0123456789", 4)]
+
         # Elegimos aleatoriamente un secreto para defender
-        self.secret = choice(self.possibilities)
+        self.secret = choice(self.candidates)
+
         # Registramos nuestro último intento
         self.last_guess = None
 
     @staticmethod
-    def get_feedback(guess, secret):
-        fijas = sum(g == s for g, s in zip(guess, secret))
-        picas = sum(g in secret and g != s for g, s in zip(guess, secret))
+    def get_picas_fijas(guess, secret):
+        picas = 0
+        fijas = 0
+        for g, s in zip(guess, secret):
+            if g == s:
+                fijas += 1
+            elif g in secret:
+                picas += 1
 
         return (picas, fijas)
 
-    def compute(self, percept):
-        # Filtrar posibilidades basado en el feedback anterior
-        if percept and self.last_guess is not None:
-            picas, fijas = percept
-            self.possibilities = [
-                code
-                for code in self.possibilities
-                if self.get_feedback(self.last_guess, code) == (picas, fijas)
-            ]
+    @staticmethod
+    def get_happiness(picas, fijas):
+        return 1.0 + 0.6 * fijas + 0.2 * picas
 
-        # Primer intento: siempre "0123"
-        if self.last_guess is None:
-            guess = "0123"
+    def compute(self, percept):
+        # Primer intento
+        if not self.last_guess:
+            guess = choice(self.candidates)
             self.last_guess = guess
-            self.possibilities.remove(guess)
+            self.candidates.remove(guess)
             return guess
 
+        # Filtrar posibilidades basado en el feedback anterior
+        if percept and self.last_guess:
+            picas, fijas = percept
+            self.candidates = [
+                g
+                for g in self.candidates
+                if self.get_picas_fijas(self.last_guess, g) == (picas, fijas)
+            ]
+
         # Si solo 1 posibilidad, es la respuesta
-        if len(self.possibilities) == 1:
-            guess = self.possibilities[0]
-        else:
+        if len(self.candidates) == 1:
+            guess = self.candidates[0]
+            return guess
 
-            best_guess = None
-            best_score = None
+        # Encontrar la guess que de mas felicidad
+        best_guess = None
+        best_score = None
 
-            for g in self.possibilities:
+        total_candidates = len(self.candidates)
 
-                particiones = {}
-                for s in self.possibilities:
-                    feedback = self.get_feedback(g, s)
-                    particiones[feedback] = particiones.get(feedback, 0) + 1
+        for candidate_guess in self.candidates:
+            # Crear grupos de candidatos segun las picas y fijas que dan
+            picas_fijas_buckets = defaultdict(int)
+            for secret_candidate in self.candidates:
+                picas_fijas = self.get_picas_fijas(candidate_guess, secret_candidate)
+                picas_fijas_buckets[picas_fijas] += 1
 
-                peor_caso = max(particiones.values())
-                
-                if best_score is None or peor_caso < best_score:
-                    best_score = peor_caso
-                    best_guess = g
+            # Calcular entropia (que tan buena es una decision segun cuantas opciones reduce)
+            weighted_entropy = 0.0
 
-            guess = best_guess if best_guess else choice(self.possibilities)
+            for picas_fijas, bucket_size in picas_fijas_buckets.items():
+                probability = bucket_size / total_candidates
+
+                # Añadir felicidad a la entropia para darle prioridad a las opciones felices
+                happiness = self.get_happiness(*picas_fijas)
+
+                weighted_entropy += happiness * (-probability * math.log2(probability))
+
+            # Usar el peor caso como medida de desempate (evitar usar los que tengan más elementos)
+            worst_case_size = max(picas_fijas_buckets.values())
+            current_score = (weighted_entropy, -worst_case_size)
+
+            if not best_score or current_score > best_score:
+                best_score = current_score
+                best_guess = candidate_guess
+
+        guess = best_guess if best_guess else choice(self.candidates)
 
         self.last_guess = guess
-        self.possibilities.remove(guess)
+        self.candidates.remove(guess)
         return guess
 
     def respond(self, guess):
-        return self.get_feedback(guess, self.secret)
+        return self.get_picas_fijas(guess, self.secret)

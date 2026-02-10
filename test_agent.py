@@ -9,7 +9,7 @@ for game in range(50):
         if turns == 0:
             guess = agent.compute(None)
         else:
-            feedback = Agent.get_feedback(guess, agent.secret)
+            feedback = Agent.get_picas_fijas(guess, agent.secret)
             guess = agent.compute(feedback)
         turns += 1
         if guess == agent.secret:
