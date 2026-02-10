@@ -46,9 +46,3 @@ Desde la raíz del proyecto ejecuta:
 ```bash
 python3 environment.py
 ```
-
-Notas y mejoras posibles
-- El algoritmo actual prioriza exactitud (mínimo peor caso). Se puede hacer una versión más rápida usando heurísticas (entropía, muestreo) si necesitas rendimiento en simulaciones masivas.
-- El `environment.py` no debe modificarse si quieres mantener la integración actual.
-
-Si quieres, puedo añadir ejemplos de ejecución, estadísticas de rendimiento o una versión que permita dígitos repetidos.
