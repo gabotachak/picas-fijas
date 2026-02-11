@@ -2,6 +2,7 @@ from collections import defaultdict
 from itertools import permutations
 import math
 from random import choice
+import random
 
 
 class Agent:
@@ -10,10 +11,14 @@ class Agent:
         self.candidates = ["".join(p) for p in permutations("0123456789", 4)]
 
         # Elegimos aleatoriamente un secreto para defender
-        self.secret = choice(self.candidates)
+        self.secret = self.get_random_guess()
 
         # Registramos nuestro último intento
         self.last_guess = None
+
+    def get_random_guess(self):
+        random.seed()
+        return choice(self.candidates)
 
     @staticmethod
     def get_picas_fijas(guess, secret):
@@ -34,7 +39,7 @@ class Agent:
     def compute(self, percept):
         # Primer intento
         if not self.last_guess:
-            guess = choice(self.candidates)
+            guess = self.get_random_guess()
             self.last_guess = guess
             self.candidates.remove(guess)
             return guess
@@ -85,7 +90,7 @@ class Agent:
                 best_score = current_score
                 best_guess = candidate_guess
 
-        guess = best_guess if best_guess else choice(self.candidates)
+        guess = best_guess if best_guess else self.get_random_guess()
 
         self.last_guess = guess
         self.candidates.remove(guess)
