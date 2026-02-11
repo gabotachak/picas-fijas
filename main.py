@@ -1,6 +1,6 @@
 import random
 from agent import Agent as AgentA
-from agent import Agent as AgentB
+from agent2 import Agent as AgentB
 from environment import Environment
 
 # Main program
